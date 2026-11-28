@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,14 +8,27 @@
     <title>Turtle Typing - Free Typing Speed Test</title>
     <meta name="description" content="Practice typing with Turtle Typing. Improve your typing speed, accuracy and WPM with a free online typing test.">
     <meta name="theme-color" content="#0f1117">
-    <meta name="color-scheme" content="dark">
 
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐢</text></svg>">
     <link rel="stylesheet" href="style.css">
-    <script src="script.js" defer></script>
 </head>
 
 <body>
+
+    <div id="music-panel">
+        <span class="music-title">🎵 Typing Sound</span>
+
+        <select id="instrumentSelect" aria-label="Select typing instrument">
+            <option value="piano">🎹 Piano</option>
+            <option value="guitar">🎸 Guitar</option>
+            <option value="flute">🪈 Flute</option>
+            <option value="violin">🎻 Violin</option>
+            <option value="synth">🎛️ Synthesizer</option>
+        </select>
+
+        <label for="musicVolume">Volume</label>
+        <input id="musicVolume" type="range"
+               min="0" max="100" value="35">
+    </div>
 
     <header class="navbar">
         <div class="logo">
@@ -35,21 +49,21 @@
 
     <main id="test">
 
-        <section class="settings" aria-label="Test settings">
+        <section class="settings">
 
             <div class="setting-group">
-                <button type="button" class="mode active" data-mode="time" aria-pressed="true">◷ time</button>
-                <button type="button" class="mode" data-mode="words" aria-pressed="false">A words</button>
+                <button class="mode active" data-mode="time">◷ time</button>
+                <button class="mode" data-mode="words">A words</button>
             </div>
 
             <div class="setting-group">
-                <button type="button" class="duration" data-time="15" aria-pressed="false">15</button>
-                <button type="button" class="duration" data-time="30" aria-pressed="false">30</button>
-                <button type="button" class="duration active" data-time="60" aria-pressed="true">60</button>
-                <button type="button" class="duration" data-time="120" aria-pressed="false">120</button>
+                <button class="duration" data-time="15">15</button>
+                <button class="duration" data-time="30">30</button>
+                <button class="duration active" data-time="60">60</button>
+                <button class="duration" data-time="120">120</button>
             </div>
 
-            <button type="button" id="difficulty" class="difficulty" title="Change difficulty">
+            <button id="difficulty" class="difficulty">
                 ⚡ normal
             </button>
 
@@ -59,13 +73,13 @@
 
             <div class="language">🌐 english</div>
 
-            <div class="stats" aria-label="Live stats">
+            <div class="stats">
                 <div>time <strong id="timer">60</strong></div>
                 <div>wpm <strong id="wpm">0</strong></div>
                 <div>acc <strong id="accuracy">100%</strong></div>
             </div>
 
-            <div id="words" class="words" tabindex="0" aria-label="Words to type">
+            <div id="words" class="words" tabindex="0">
                 <div id="word-list"></div>
                 <div id="typing-cursor" class="typing-cursor"></div>
             </div>
@@ -81,17 +95,17 @@
             ></textarea>
 
             <div class="restart">
-                <button type="button" id="restart" title="Restart test" aria-label="Restart test">↻</button>
+                <button id="restart" title="Restart test">↻</button>
             </div>
 
             <div class="keyboard-hint">
                 <kbd>tab</kbd> + <kbd>enter</kbd>
                 <span>restart test</span>
                 <kbd>esc</kbd>
-                <span>new words</span>
+                <span>restart</span>
             </div>
 
-            <div id="result" class="result hidden" role="status" aria-live="polite">
+            <div id="result" class="result hidden">
                 <h2>Test completed!</h2>
 
                 <div class="result-grid">
@@ -106,7 +120,7 @@
                     </div>
                 </div>
 
-                <button type="button" id="try-again">Try Again ↻</button>
+                <button id="try-again">Try Again ↻</button>
             </div>
 
         </section>
@@ -126,6 +140,8 @@
         <p>Practice today. Improve tomorrow.</p>
         <small>© 2026 Turtle Typing</small>
     </footer>
+
+    <script src="script.js"></script>
 
 </body>
 </html>

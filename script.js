@@ -9,40 +9,17 @@ const accuracyDisplay = document.getElementById("accuracy");
 const navWpm = document.getElementById("nav-wpm");
 
 const resultBox = document.getElementById("result");
-
 const finalWpm = document.getElementById("final-wpm");
 const finalAccuracy = document.getElementById("final-accuracy");
 
 const restartButton = document.getElementById("restart");
 const tryAgainButton = document.getElementById("try-again");
 
-// DAILY LIFE WORDS
-
 const bank = {
-    easy: `water food home bus tea milk rice book pen bag door fan bed sun rain cold hot road shop cash bill
-        call text mail walk eat drink sleep wake cook wash buy sell pay wait help love game song film news
-        time day night tree dog cat cow fish egg salt oil soap cup plate fork key lock shoe shirt cap bike
-        car train fruit bread apple mango onion lunch phone chair table clock light glass tooth hand face
-        milk sugar curry chai bowl bath soap hair nail ring belt sock mat lamp wall roof gate lane`.split(/\s+/),
-
-    normal: `morning evening kitchen market friend family school college teacher student doctor hospital
-        medicine station ticket travel holiday weekend festival birthday breakfast dinner coffee chicken
-        biryani noodles chocolate potato tomato banana vegetables mobile charger battery laptop camera
-        photo video message password number address window curtain pillow blanket mirror towel brush
-        bucket bottle spoon plate bicycle petrol signal traffic street village garden flower bedroom
-        bathroom balcony stairs shopping homework exam result exercise music movie story neighbour
-        brother sister mother father uncle cousin`.split(/\s+/),
-
-    hard: `breakfast newspaper umbrella cupboard staircase motorcycle headphones refrigerator television
-        supermarket restaurant pharmacy hospital appointment prescription vegetables electricity
-        connection transport reservation passenger platform luggage entertainment celebration
-        neighbourhood apartment furniture washing machine groceries ingredients temperature
-        homework assignment examination certificate university classroom playground swimming
-        badminton cricket marketing delivery payment receipt notification attachment download`.split(/\s+/)
+    easy: "the you and are can make good time work life home book play learn happy world love",
+    normal: "design future success learn develop create change practice focus system result improve ability computer typing",
+    hard: "technology programming application algorithm development innovation performance creativity experience intelligent consistency"
 };
-
-// words mode: duration button -> number of words
-const wordCountFor = { 15: 10, 30: 25, 60: 50, 120: 100 };
 
 let targetText = "";
 let typedText = "";
@@ -60,82 +37,20 @@ let timerInterval = null;
 
 let cursorFrame = null;
 
-// smooth cursor (har frame pe target ki taraf glide karta hai)
-// CURSOR_SMOOTH jitna bada, cursor utna slow aur smooth (ms me, 35-80 try karo)
-const CURSOR_SMOOTH = 55;
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// CREATE RANDOM WORDS
 
-let cursorX = 0;
-let cursorY = 0;
-let targetX = 0;
-let targetY = 0;
-let cursorAnim = null;
-let lastFrameTime = 0;
-let snapCursor = true;
-let lastLineTop = -1;
-let renderedLength = 0;
-let tabPressed = false;
-
-// line scrolling
-let firstTop = 0;
-let lineStep = 0;
-let scrollY = 0;
-
-// RANDOM WORDS
-
-function pickWords(count) {
-    const source = bank[difficulty];
+function generateText() {
+    const source = bank[difficulty].split(" ");
+    const count = mode === "words" ? 25 : 200;
     const words = [];
-    let last = "";
 
-    while (words.length < count) {
-        const word = source[Math.floor(Math.random() * source.length)];
-
-        if (word !== last) {
-            words.push(word);
-            last = word;
-        }
+    for (let i = 0; i < count; i++) {
+        const randomIndex = Math.floor(Math.random() * source.length);
+        words.push(source[randomIndex]);
     }
 
+    targetText = words.join(" ");
     return words;
-}
-
-// BUILD ONE WORD
-
-function makeWordElement(word, withSpace) {
-    const wordElement = document.createElement("span");
-    wordElement.className = "word";
-
-    [...word].forEach(character => {
-        const letter = document.createElement("span");
-
-        letter.className = "letter";
-        letter.textContent = character;
-
-        wordElement.appendChild(letter);
-        characterElements.push(letter);
-    });
-
-    if (withSpace) {
-        const space = document.createElement("span");
-
-        space.className = "letter space";
-        space.innerHTML = "&nbsp;";
-
-        wordElement.appendChild(space);
-        characterElements.push(space);
-    }
-
-    return wordElement;
-}
-
-function appendWords(words, lastHasSpace) {
-    words.forEach((word, index) => {
-        const withSpace = index < words.length - 1 || lastHasSpace;
-
-        wordList.appendChild(makeWordElement(word, withSpace));
-        targetText += word + (withSpace ? " " : "");
-    });
 }
 
 // RENDER WORDS
@@ -143,109 +58,68 @@ function appendWords(words, lastHasSpace) {
 function renderText() {
     wordList.innerHTML = "";
     characterElements = [];
-    targetText = "";
-    renderedLength = 0;
-    scrollY = 0;
-    snapCursor = true;
-    lastLineTop = -1;
-    wordList.style.transform = "translateY(0)";
 
-    if (mode === "words") {
-        appendWords(pickWords(wordCountFor[duration] || 25), false);
-    } else {
-        appendWords(pickWords(120), true);
-    }
+    const words = generateText();
 
-    measureLines();
-}
+    words.forEach((word, wordIndex) => {
+        const wordElement = document.createElement("span");
+        wordElement.className = "word";
 
-// MEASURE LINES (3 lines visible, rest scrolls up smoothly)
+        [...word].forEach(character => {
+            const letter = document.createElement("span");
+            letter.className = "letter";
+            letter.textContent = character;
 
-function measureLines() {
-    if (characterElements.length === 0) return;
+            wordElement.appendChild(letter);
+            characterElements.push(letter);
+        });
 
-    firstTop = characterElements[0].offsetTop;
-    lineStep = 0;
+        if (wordIndex < words.length - 1) {
+            const space = document.createElement("span");
+            space.className = "letter space";
+            space.innerHTML = "&nbsp;";
 
-    for (const element of characterElements) {
-        if (element.offsetTop > firstTop) {
-            lineStep = element.offsetTop - firstTop;
-            break;
+            wordElement.appendChild(space);
+            characterElements.push(space);
         }
-    }
 
-    if (!lineStep) {
-        lineStep = characterElements[0].offsetHeight * 1.5;
-    }
-
-    wordsArea.style.height = lineStep * 3 + "px";
+        wordList.appendChild(wordElement);
+    });
 }
 
-// SMOOTH CURSOR
-
-function paintCursor() {
-    cursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0)`;
-}
-
-function animateCursor(now) {
-    const dt = Math.min(now - lastFrameTime, 50);
-    lastFrameTime = now;
-
-    // exponential smoothing: fast typing me bhi cursor peeche nahi rehta
-    const k = 1 - Math.exp(-dt / CURSOR_SMOOTH);
-
-    cursorX += (targetX - cursorX) * k;
-    cursorY += (targetY - cursorY) * k;
-
-    if (Math.abs(targetX - cursorX) < 0.15 && Math.abs(targetY - cursorY) < 0.15) {
-        cursorX = targetX;
-        cursorY = targetY;
-        paintCursor();
-        cursorAnim = null;
-        return;
-    }
-
-    paintCursor();
-    cursorAnim = requestAnimationFrame(animateCursor);
-}
+// SMOOTH YELLOW CURSOR
 
 function moveCursor() {
-    if (characterElements.length === 0) return;
+    const index = typedText.length;
+    const current = characterElements[index];
 
-    const current = characterElements[typedText.length];
-    const element = current || characterElements[characterElements.length - 1];
-    const atEnd = !current;
+    let x;
+    let y;
+    let height;
 
-    const wantedScroll = Math.max(0, element.offsetTop - firstTop - lineStep);
+    const areaRect = wordsArea.getBoundingClientRect();
 
-    if (wantedScroll !== scrollY) {
-        scrollY = wantedScroll;
-        wordList.style.transform = `translateY(${-scrollY}px)`;
-    }
+    if (current) {
+        const rect = current.getBoundingClientRect();
 
-    targetX = wordList.offsetLeft + element.offsetLeft + (atEnd ? element.offsetWidth : 0);
-    targetY = wordList.offsetTop + element.offsetTop - scrollY;
+        x = rect.left - areaRect.left;
+        y = rect.top - areaRect.top;
+        height = rect.height;
 
-    cursor.style.height = `${element.offsetHeight}px`;
+    } else if (characterElements.length > 0) {
+        const last = characterElements[characterElements.length - 1];
+        const rect = last.getBoundingClientRect();
 
-    // nayi line pe cursor poori screen cross na kare, seedha jump kare
-    if (element.offsetTop !== lastLineTop) {
-        lastLineTop = element.offsetTop;
-        snapCursor = true;
-    }
+        x = rect.right - areaRect.left;
+        y = rect.top - areaRect.top;
+        height = rect.height;
 
-    if (snapCursor || reduceMotion) {
-        snapCursor = false;
-        cursorX = targetX;
-        cursorY = targetY;
-        paintCursor();
+    } else {
         return;
     }
 
-    if (!cursorAnim) {
-        lastFrameTime = performance.now();
-        cursorAnim = requestAnimationFrame(animateCursor);
-    }
+    cursor.style.height = `${height}px`;
+    cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 }
 
 function requestCursorMove() {
@@ -259,48 +133,22 @@ function requestCursorMove() {
     });
 }
 
-// UPDATE LETTER COLORS (only the letters that changed)
+// UPDATE LETTER COLORS
 
 function updateLetters() {
-    const from = Math.max(0, Math.min(renderedLength, typedText.length) - 1);
-    const to = Math.max(renderedLength, typedText.length);
-
-    for (let i = from; i <= to && i < characterElements.length; i++) {
-        const letter = characterElements[i];
-
+    characterElements.forEach((letter, index) => {
         letter.classList.remove("correct", "incorrect");
 
-        if (i < typedText.length) {
-            letter.classList.add(
-                typedText[i] === targetText[i] ? "correct" : "incorrect"
-            );
+        if (index < typedText.length) {
+            if (typedText[index] === targetText[index]) {
+                letter.classList.add("correct");
+            } else {
+                letter.classList.add("incorrect");
+            }
         }
-    }
+    });
 
-    renderedLength = typedText.length;
     requestCursorMove();
-}
-
-// TIMER TEXT (monkeytype jaisa: 01:59 ya 3/25)
-
-function formatTime(totalSeconds) {
-    if (totalSeconds < 60) return String(totalSeconds);
-
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-
-    return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
-}
-
-function wordTotal() {
-    return wordCountFor[duration] || 25;
-}
-
-function showProgress() {
-    if (mode !== "words") return;
-
-    const done = Math.min(typedText.split(" ").length - 1, wordTotal());
-    timerDisplay.textContent = done + "/" + wordTotal();
 }
 
 // START TIMER
@@ -309,29 +157,27 @@ function startTimer() {
     if (started || finished) return;
 
     started = true;
-    startTime = performance.now();
-    wordsArea.classList.add("typing");
-    document.body.classList.add("focus");
+    startTime = Date.now();
 
-    timerInterval = setInterval(tick, 50);
-}
+    timerInterval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
 
-function tick() {
-    const elapsed = (performance.now() - startTime) / 1000;
+        remaining = Math.max(
+            0,
+            duration - Math.floor(elapsed / 1000)
+        );
 
-    if (mode === "time") {
-        remaining = Math.max(0, Math.ceil(duration - elapsed));
-        timerDisplay.textContent = formatTime(remaining);
+        timerDisplay.textContent = remaining;
 
         updateStats();
 
-        // time khatam = result turant
-        if (elapsed >= duration) {
+        if (elapsed >= duration * 1000) {
+            remaining = 0;
+            timerDisplay.textContent = "0";
             finishTest();
         }
-    } else {
-        updateStats();
-    }
+
+    }, 100);
 }
 
 // CALCULATE WPM AND ACCURACY
@@ -347,15 +193,14 @@ function updateStats() {
         }
     }
 
-    let elapsedSeconds = (performance.now() - startTime) / 1000;
+    const elapsedMinutes = Math.max(
+        (Date.now() - startTime) / 60000,
+        0.001
+    );
 
-    if (mode === "time") {
-        elapsedSeconds = Math.min(elapsedSeconds, duration);
-    }
-
-    const elapsedMinutes = Math.max(elapsedSeconds / 60, 0.001);
-
-    const wpm = Math.round((correct / 5) / elapsedMinutes);
+    const wpm = Math.round(
+        (correct / 5) / elapsedMinutes
+    );
 
     const accuracy = typedText.length === 0
         ? 100
@@ -375,29 +220,35 @@ function finishTest() {
     started = false;
 
     clearInterval(timerInterval);
-
-    input.blur();
+    timerInterval = null;
 
     if (mode === "time") {
-        timerDisplay.textContent = formatTime(0);
+        remaining = 0;
+        timerDisplay.textContent = "0";
     }
-
-    document.body.classList.remove("focus");
 
     updateStats();
 
     finalWpm.textContent = wpmDisplay.textContent;
     finalAccuracy.textContent = accuracyDisplay.textContent;
 
-    wordsArea.classList.remove("typing");
-    wordsArea.classList.add("done");
     resultBox.classList.remove("hidden");
+
+    input.blur();
+
+    requestAnimationFrame(() => {
+        resultBox.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+    });
 }
 
 // RESET TEST
 
 function resetTest() {
     clearInterval(timerInterval);
+    timerInterval = null;
 
     started = false;
     finished = false;
@@ -407,22 +258,16 @@ function resetTest() {
     input.value = "";
 
     remaining = duration;
-
-    timerDisplay.textContent = mode === "time" ? formatTime(duration) : "0/" + wordTotal();
+    timerDisplay.textContent = remaining;
 
     wpmDisplay.textContent = "0";
     navWpm.textContent = "0";
     accuracyDisplay.textContent = "100%";
 
     resultBox.classList.add("hidden");
-    wordsArea.classList.remove("typing", "done");
-    document.body.classList.remove("focus");
 
     renderText();
     requestCursorMove();
-
-    // focus hamesha input pe, taaki koi bhi key dabate hi typing start ho
-    input.focus({ preventScroll: true });
 }
 
 // TYPING INPUT
@@ -430,134 +275,86 @@ function resetTest() {
 input.addEventListener("input", () => {
     if (finished) return;
 
-    // enter / newline aur lamba text hata do
-    let value = input.value.replace(/[\r\n]/g, "");
-
-    if (value.length > targetText.length) {
-        value = value.slice(0, targetText.length);
+    if (input.value.length > targetText.length) {
+        input.value = input.value.slice(0, targetText.length);
     }
 
-    if (value !== input.value) {
-        input.value = value;
-    }
-
-    typedText = value;
+    typedText = input.value;
 
     if (typedText.length > 0 && !started) {
         startTimer();
     }
 
-    if (started) {
-        document.body.classList.add("focus");
-    }
-
-    showProgress();
-
-    // time mode me words khatam na hon, isliye aur add karte raho
-    if (mode === "time" && targetText.length - typedText.length < 400) {
-        appendWords(pickWords(60), true);
-    }
-
     updateLetters();
 
-    if (mode === "words" && typedText.length === targetText.length) {
+    if (started) {
+        updateStats();
+    }
+
+    if (typedText.length === targetText.length) {
         finishTest();
     }
 });
 
-input.addEventListener("paste", event => event.preventDefault());
-
-// CLICK TO FOCUS
+// CLICK TO START TYPING
 
 wordsArea.addEventListener("click", () => {
     if (!finished) {
-        input.focus({ preventScroll: true });
+        input.focus();
     }
 });
 
-// KEYBOARD: koi bhi key dabao, typing start + shortcuts
+// KEYBOARD SHORTCUTS
 
 document.addEventListener("keydown", event => {
-
-    if (event.key === "Tab") {
-        event.preventDefault();
-        tabPressed = true;
-        return;
-    }
-
     if (event.key === "Escape") {
-        event.preventDefault();
-        tabPressed = false;
         resetTest();
+        input.focus();
         return;
     }
 
-    // tab + enter ya result screen pe enter = restart
-    if (event.key === "Enter") {
-        event.preventDefault();
-
-        if (tabPressed || finished) {
-            tabPressed = false;
-            resetTest();
-        }
-
-        return;
-    }
-
-    tabPressed = false;
-
-    if (finished || event.ctrlKey || event.metaKey || event.altKey) return;
-
-    // input focus me nahi hai to focus kar do, key usi me type hogi
     if (
-        document.activeElement !== input &&
-        (event.key.length === 1 || event.key === "Backspace")
+        event.key === "Enter" &&
+        event.target === input &&
+        event.shiftKey
     ) {
-        input.focus({ preventScroll: true });
+        event.preventDefault();
+        resetTest();
+        input.focus();
+    }
+
+    if (event.key === "Tab" && event.target === input) {
+        event.preventDefault();
+        resetTest();
+        input.focus();
     }
 });
 
-// MOUSE HILAO TO MENU WAPAS AA JAYE
+// RESTART BUTTON
 
-document.addEventListener("mousemove", event => {
-    if (started && Math.abs(event.movementX) + Math.abs(event.movementY) > 2) {
-        document.body.classList.remove("focus");
-    }
+restartButton.addEventListener("click", () => {
+    resetTest();
+    input.focus();
 });
 
-// RESTART BUTTONS
-
-restartButton.addEventListener("click", resetTest);
-tryAgainButton.addEventListener("click", resetTest);
-
-// BUTTON LABELS (words mode me 10/25/50/100 words)
-
-function refreshDurationLabels() {
-    document.querySelectorAll(".duration").forEach(button => {
-        const seconds = Number(button.dataset.time);
-
-        button.textContent = mode === "words" ? wordCountFor[seconds] : seconds;
-        button.setAttribute("aria-pressed", button.classList.contains("active"));
-    });
-}
+tryAgainButton.addEventListener("click", () => {
+    resetTest();
+    input.focus();
+});
 
 // MODE SELECTION
 
 document.querySelectorAll(".mode").forEach(button => {
     button.addEventListener("click", () => {
-
         document.querySelectorAll(".mode").forEach(item => {
             item.classList.remove("active");
-            item.setAttribute("aria-pressed", "false");
         });
 
         button.classList.add("active");
-        button.setAttribute("aria-pressed", "true");
-
         mode = button.dataset.mode;
 
-        refreshDurationLabels();
         resetTest();
+        input.focus();
     });
 });
 
@@ -565,26 +362,22 @@ document.querySelectorAll(".mode").forEach(button => {
 
 document.querySelectorAll(".duration").forEach(button => {
     button.addEventListener("click", () => {
-
         document.querySelectorAll(".duration").forEach(item => {
             item.classList.remove("active");
         });
 
         button.classList.add("active");
-
         duration = Number(button.dataset.time);
 
-        refreshDurationLabels();
         resetTest();
+        input.focus();
     });
 });
 
 // DIFFICULTY SELECTION
 
 document.getElementById("difficulty").addEventListener("click", () => {
-
     const levels = ["easy", "normal", "hard"];
-
     const current = levels.indexOf(difficulty);
 
     difficulty = levels[(current + 1) % levels.length];
@@ -593,19 +386,215 @@ document.getElementById("difficulty").addEventListener("click", () => {
         "⚡ " + difficulty;
 
     resetTest();
+    input.focus();
 });
 
-// HANDLE SCREEN RESIZE
+// SCREEN RESIZE
 
 window.addEventListener("resize", () => {
-    measureLines();
-    scrollY = 0;
-    snapCursor = true;
-    wordList.style.transform = "translateY(0)";
     requestCursorMove();
 });
 
 // INITIALIZE WEBSITE
 
-refreshDurationLabels();
 resetTest();
+
+// ======================================
+// MUSICAL TYPING MODE
+// ======================================
+
+(() => {
+    const select = document.getElementById("instrumentSelect");
+    const volume = document.getElementById("musicVolume");
+
+    if (!select || !volume) return;
+
+    let audioContext;
+    let noteIndex = 0;
+
+    const notes = [
+        261.63, 293.66, 329.63, 349.23,
+        392.00, 440.00, 493.88, 523.25
+    ];
+
+    const settings = {
+        piano:  ["triangle", 1.0, 1800],
+        guitar: ["triangle", 0.7, 2400],
+        flute:  ["sine", 1.0, 2800],
+        violin: ["sawtooth", 0.5, 1600],
+        synth:  ["square", 0.35, 3000]
+    };
+
+    function playTypingSound() {
+        if (Number(volume.value) === 0) return;
+
+        const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) return;
+
+        if (!audioContext) {
+            audioContext = new AudioContextClass();
+        }
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+
+        const now = audioContext.currentTime;
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const filter = audioContext.createBiquadFilter();
+
+        const instrument = select.value;
+        const frequency = notes[noteIndex % notes.length];
+
+        noteIndex++;
+
+        const [wave, volumeFactor, cutoff] = settings[instrument];
+
+        oscillator.type = wave;
+        oscillator.frequency.setValueAtTime(frequency, now);
+
+        filter.type = "lowpass";
+        filter.frequency.value = cutoff;
+
+        const loudness =
+            (Number(volume.value) / 100) * 0.12 * volumeFactor;
+
+        gain.gain.setValueAtTime(0.001, now);
+
+        gain.gain.exponentialRampToValueAtTime(
+            Math.max(0.001, loudness),
+            now + 0.015
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            now + 0.22
+        );
+
+        oscillator.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.start(now);
+        oscillator.stop(now + 0.23);
+    }
+
+    // SOUND ON EVERY TYPING KEY
+
+    document.addEventListener("keydown", event => {
+        if (
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            event.repeat ||
+            event.key.length !== 1
+        ) return;
+
+        const target = event.target;
+
+        if (
+            target.closest("#music-panel") ||
+            target.isContentEditable ||
+            (target.tagName === "INPUT" && target.type !== "text")
+        ) return;
+
+        playTypingSound();
+    });
+
+})();
+
+// ======================================
+// AUTO START TYPING WITHOUT CLICKING
+// ======================================
+
+document.addEventListener("keydown", event => {
+    if (finished) return;
+
+    const target = event.target;
+
+    if (
+        target === input ||
+        target.closest("#music-panel") ||
+        target.closest("button, select, a") ||
+        target.isContentEditable
+    ) return;
+
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    if (event.key.length === 1) {
+        event.preventDefault();
+
+        input.focus();
+        input.value += event.key;
+
+        input.dispatchEvent(new Event("input", {
+            bubbles: true
+        }));
+    }
+
+    if (event.key === "Backspace") {
+        event.preventDefault();
+
+        input.focus();
+        input.value = input.value.slice(0, -1);
+
+        input.dispatchEvent(new Event("input", {
+            bubbles: true
+        }));
+    }
+});
+
+// ======================================
+// LANGUAGE SELECTION FIX
+// ======================================
+
+function focusTypingAfterLanguageSelection() {
+    setTimeout(() => {
+        if (!finished) {
+            input.focus();
+        }
+    }, 150);
+}
+
+// Native language dropdown
+
+document.addEventListener("change", event => {
+    const target = event.target;
+
+    if (!target || !target.matches) return;
+
+    if (
+        target.matches(
+            ".language, select.language, #language, #languageSelect, select[name='language'], [data-language-select]"
+        )
+    ) {
+        resetTest();
+        focusTypingAfterLanguageSelection();
+    }
+});
+
+// LANGUAGE SELECTOR FOCUS FIX
+
+const languageButton = document.querySelector(".language");
+
+if (languageButton) {
+    languageButton.addEventListener("click", () => {
+        if (!finished) {
+            input.focus();
+        }
+    });
+}
+
+// Keep typing active after clicking the language area
+document.addEventListener("click", (event) => {
+    if (
+        event.target.closest(".language") &&
+        !finished
+    ) {
+        setTimeout(() => input.focus(), 100);
+    }
+});
